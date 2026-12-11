@@ -119,3 +119,35 @@ def test_connected_returns_true():
         "geo_subdivision": "auk",
     })
     assert result is True
+
+
+def test_connects_when_broker_starts_after_publisher():
+    """After a host reboot the broker is often not up yet; the publisher must keep trying."""
+    import importlib
+    import socket
+    import time
+
+    import wesense_ingester.mqtt.publisher as pub_mod
+    importlib.reload(pub_mod)  # the tests above leave it bound to a mocked paho
+
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))  # bound but not listening: connections are refused
+    publisher = pub_mod.WeSensePublisher(config=pub_mod.MQTTPublisherConfig(
+        broker="127.0.0.1", port=server.getsockname()[1], client_id="test-late-broker",
+    ))
+    try:
+        publisher.connect()
+        time.sleep(0.5)
+        server.listen()
+        server.settimeout(10)
+        conn, _ = server.accept()
+        with conn:
+            conn.recv(1024)
+            conn.sendall(b"\x20\x02\x00\x00")  # CONNACK, accepted
+            deadline = time.time() + 5
+            while not publisher.is_connected() and time.time() < deadline:
+                time.sleep(0.05)
+            assert publisher.is_connected()
+            publisher.close()
+    finally:
+        server.close()

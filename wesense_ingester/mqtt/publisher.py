@@ -122,17 +122,14 @@ class WeSensePublisher:
         self._client.on_connect = self._on_connect
         self._client.on_disconnect = self._on_disconnect
 
-        try:
-            self._client.connect(self.config.broker, self.config.port, keepalive=60)
-            self._client.loop_start()
-            logger.info(
-                "MQTT publisher connecting to %s:%d%s",
-                self.config.broker, self.config.port,
-                " (TLS)" if self.config.use_tls else "",
-            )
-        except Exception as e:
-            logger.error("MQTT connection failed: %s", e)
-            self._client = None
+        # connect_async: paho's loop retries until the broker is up, e.g. after a host reboot.
+        self._client.connect_async(self.config.broker, self.config.port, keepalive=60)
+        self._client.loop_start()
+        logger.info(
+            "MQTT publisher connecting to %s:%d%s",
+            self.config.broker, self.config.port,
+            " (TLS)" if self.config.use_tls else "",
+        )
 
     def _on_connect(self, client: Any, userdata: Any, flags: Any, rc: Any, properties: Any = None) -> None:
         """paho-mqtt v2 on_connect callback."""
