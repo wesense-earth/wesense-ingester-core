@@ -1,1 +1,0 @@
-wesense_ingester

@@ -85,3 +85,6 @@ backfill_positions_oneoff.py
 
 # Cache directory (generated at runtime)
 /cache/
+
+# Python packaging metadata (generated)
+*.egg-info/
