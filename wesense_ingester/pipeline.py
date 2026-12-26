@@ -351,6 +351,7 @@ class ReadingPipeline:
             gateway_dict["transport_type"] = gateway_dict.pop("sensor_transport", "")
             gateway_dict["network_source"] = reading.get("network_source", "")
             gateway_dict["ingestion_node_id"] = self._node_id
+            gateway_dict["firmware_version"] = reading.get("firmware_version", "")   # not signed
             self._gateway.add(gateway_dict)
 
         return True
