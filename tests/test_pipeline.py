@@ -16,6 +16,7 @@ from wesense_ingester.pipeline import (
     CANONICAL_BUILDERS,
     CANONICAL_FIELDS,
     NEWEST_CANONICAL_VERSION,
+    canonical_version_of,
     CANONICAL_FIELDS_V1,
     CURRENT_CANONICAL_VERSION,
     build_canonical,
@@ -234,3 +235,11 @@ def test_v2_is_v1_plus_firmware_version():
     assert build_canonical({**sample, "firmware_version": None}, version=2)["firmware_version"] == ""
     assert set(v2) == set(CANONICAL_FIELDS)
     assert NEWEST_CANONICAL_VERSION == 2
+
+
+@pytest.mark.parametrize("version", sorted(CANONICAL_BUILDERS))
+def test_signed_payload_tells_its_own_version(version):
+    sample = {"device_id": "d", "timestamp": 1, "reading_type": "temperature", "value": 1.0}
+    payload = json.loads(canonical_to_json(build_canonical(sample, version=version)))
+    assert canonical_version_of(payload) == version
+    assert canonical_version_of({**payload, "a_later_field": ""}) is None

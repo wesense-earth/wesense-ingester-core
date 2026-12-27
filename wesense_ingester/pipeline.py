@@ -144,6 +144,19 @@ NEWEST_CANONICAL_VERSION = max(CANONICAL_BUILDERS)
 CANONICAL_FIELDS = CANONICAL_FIELDS_V2
 
 
+def canonical_version_of(payload: dict) -> int | None:
+    """
+    The version of a signed payload, told by its own fields: each version signs a different
+    set. None means a version this code does not know. A SignedReading carries no version
+    number beside the payload, and this one cannot be altered without breaking the signature.
+    """
+    sample = {"device_id": "", "timestamp": 0, "reading_type": "", "value": 0}
+    return next(
+        (v for v, build in CANONICAL_BUILDERS.items() if build(sample).keys() == payload.keys()),
+        None,
+    )
+
+
 def build_canonical(reading: dict, version: int | None = None) -> dict:
     """
     Build the canonical reading using the requested version's builder.
