@@ -352,6 +352,9 @@ class ReadingPipeline:
             gateway_dict["network_source"] = reading.get("network_source", "")
             gateway_dict["ingestion_node_id"] = self._node_id
             gateway_dict["firmware_version"] = reading.get("firmware_version", "")   # not signed
+            for field in ("lora_spreading_factor", "lora_rssi", "lora_snr"):   # LoRaWAN only, not signed
+                if reading.get(field) is not None:
+                    gateway_dict[field] = reading[field]
             self._gateway.add(gateway_dict)
 
         return True
