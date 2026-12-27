@@ -194,3 +194,26 @@ def test_build_canonical_accepts_explicit_v1():
     }
     result = build_canonical(sample, version=1)
     assert set(result.keys()) == set(CANONICAL_FIELDS_V1)
+
+
+def test_radio_figures_travel_beside_the_signed_reading():
+    """LoRaWAN speed and signal reach the storage gateway but are never signed."""
+    from unittest.mock import MagicMock
+
+    from wesense_ingester.pipeline import ReadingPipeline
+
+    pipeline = ReadingPipeline.__new__(ReadingPipeline)
+    pipeline._node_id, pipeline._dedup, pipeline._geocoder, pipeline._publisher = "n", None, None, None
+    pipeline._signer, pipeline._gateway = MagicMock(), MagicMock()
+    pipeline._signer.sign.return_value = MagicMock(signature=b"s", ingester_id="i", key_version=1)
+    pipeline._key_manager = MagicMock(public_key_bytes=b"k")
+    reading = {"device_id": "d", "timestamp": 1_798_325_000, "reading_type": "temperature", "value": 1.0,
+               "unit": "°C", "latitude": 1.0, "longitude": 2.0, "data_source": "wesense",
+               "lora_spreading_factor": 9, "lora_rssi": -112, "lora_snr": -7.5}
+    assert pipeline.process(dict(reading))
+    sent = pipeline._gateway.add.call_args[0][0]
+    assert (sent["lora_spreading_factor"], sent["lora_rssi"], sent["lora_snr"]) == (9, -112, -7.5)
+    assert b"lora" not in pipeline._signer.sign.call_args[0][0]
+
+    pipeline.process({**reading, "lora_spreading_factor": None, "lora_rssi": None, "lora_snr": None})
+    assert "lora_rssi" not in pipeline._gateway.add.call_args[0][0]
