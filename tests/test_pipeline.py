@@ -14,6 +14,8 @@ import pytest
 
 from wesense_ingester.pipeline import (
     CANONICAL_BUILDERS,
+    CANONICAL_FIELDS,
+    NEWEST_CANONICAL_VERSION,
     CANONICAL_FIELDS_V1,
     CURRENT_CANONICAL_VERSION,
     build_canonical,
@@ -217,3 +219,18 @@ def test_radio_figures_travel_beside_the_signed_reading():
 
     pipeline.process({**reading, "lora_spreading_factor": None, "lora_rssi": None, "lora_snr": None})
     assert "lora_rssi" not in pipeline._gateway.add.call_args[0][0]
+
+
+# =============================================================================
+# v2: firmware version
+# =============================================================================
+
+
+def test_v2_is_v1_plus_firmware_version():
+    sample = {"device_id": "d", "timestamp": 1, "reading_type": "temperature", "value": 1.0}
+    v1 = build_canonical(sample, version=1)
+    v2 = build_canonical({**sample, "firmware_version": "v1.2"}, version=2)
+    assert v2 == {**v1, "firmware_version": "v1.2"}
+    assert build_canonical({**sample, "firmware_version": None}, version=2)["firmware_version"] == ""
+    assert set(v2) == set(CANONICAL_FIELDS)
+    assert NEWEST_CANONICAL_VERSION == 2

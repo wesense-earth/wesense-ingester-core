@@ -13,6 +13,8 @@ from wesense_ingester.pipeline import (
     build_canonical,
     CANONICAL_FIELDS,
     CANONICAL_FIELDS_V1,
+    CANONICAL_FIELDS_V2,
+    NEWEST_CANONICAL_VERSION,
     CURRENT_CANONICAL_VERSION,
 )
 from wesense_ingester.runtime import Shutdown
@@ -41,6 +43,8 @@ __all__ = [
     "Shutdown",
     "build_canonical",
     "CANONICAL_FIELDS",
+    "CANONICAL_FIELDS_V2",
+    "NEWEST_CANONICAL_VERSION",
     "generate_reading_id",
     "setup_logging",
 ]

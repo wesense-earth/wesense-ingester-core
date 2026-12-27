@@ -29,20 +29,22 @@ logger = logging.getLogger(__name__)
 # =============================================================================
 # Canonical reading versioning
 #
-# Each version of the canonical schema is FROZEN. Never modify CANONICAL_FIELDS_V1
-# or build_canonical_v1() — they must produce byte-identical output forever so
-# that signatures created in 2026 can still be verified in 2225.
+# Each version of the canonical schema is FROZEN. Never modify a published
+# field list or builder: it must produce byte-identical output forever so that
+# signatures created in 2026 can still be verified in 2225.
 #
-# To add or change canonical fields:
-#   1. Define CANONICAL_FIELDS_V2 and build_canonical_v2()
-#   2. Bump CURRENT_CANONICAL_VERSION to 2
-#   3. Add v2 to the CANONICAL_BUILDERS dispatcher
-#   4. Readings signed under v1 continue to verify against build_canonical_v1
+# Adding a version is a two-release rollout, so that no station is ever sent a
+# reading it cannot read. See "Signing Payload Versioning" in the Data
+# Integrity architecture docs.
+#   1. Add the field list and builder and register it in CANONICAL_BUILDERS.
+#      Deploy to every station. Nothing signs with it yet.
+#   2. Then raise CURRENT_CANONICAL_VERSION and rebuild the ingesters.
 #
 # The signing_payload_version field on every reading tells verifiers which
-# builder to use. This is the forward-compatibility guarantee.
+# builder to use.
 # =============================================================================
 
+# The version this code signs new readings with. It reads every registered one.
 CURRENT_CANONICAL_VERSION = 1
 
 # v1 — frozen 2026-04-14. DO NOT MODIFY.
@@ -73,8 +75,8 @@ CANONICAL_FIELDS_V1 = [
     "data_license",
 ]
 
-# Backward-compat alias — current version's fields (what new code uses today)
-CANONICAL_FIELDS = CANONICAL_FIELDS_V1
+# v2 — v1 plus the firmware version of the board that took the reading. FROZEN.
+CANONICAL_FIELDS_V2 = CANONICAL_FIELDS_V1 + ["firmware_version"]
 
 
 def build_canonical_v1(reading: dict) -> dict:
@@ -121,11 +123,25 @@ def build_canonical_v1(reading: dict) -> dict:
     }
 
 
+def build_canonical_v2(reading: dict) -> dict:
+    """Build the v2 canonical reading. FROZEN — do not modify."""
+    return {
+        **build_canonical_v1(reading),
+        "firmware_version": str(reading.get("firmware_version") or ""),
+    }
+
+
 # Dispatcher: version number → builder function
-# When adding v2, add the entry here too.
 CANONICAL_BUILDERS = {
     1: build_canonical_v1,
+    2: build_canonical_v2,
 }
+
+# The newest version this code can read. Stations refuse anything newer.
+NEWEST_CANONICAL_VERSION = max(CANONICAL_BUILDERS)
+
+# Every field any version signs: what storage and archives must be able to hold
+CANONICAL_FIELDS = CANONICAL_FIELDS_V2
 
 
 def build_canonical(reading: dict, version: int | None = None) -> dict:
@@ -351,7 +367,8 @@ class ReadingPipeline:
             gateway_dict["transport_type"] = gateway_dict.pop("sensor_transport", "")
             gateway_dict["network_source"] = reading.get("network_source", "")
             gateway_dict["ingestion_node_id"] = self._node_id
-            gateway_dict["firmware_version"] = reading.get("firmware_version", "")   # not signed
+            # signed from v2; a version 1 payload carries it alongside
+            gateway_dict.setdefault("firmware_version", reading.get("firmware_version") or "")
             for field in ("lora_spreading_factor", "lora_rssi", "lora_snr"):   # LoRaWAN only, not signed
                 if reading.get(field) is not None:
                     gateway_dict[field] = reading[field]
