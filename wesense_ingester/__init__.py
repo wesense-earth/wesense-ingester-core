@@ -11,6 +11,7 @@ from wesense_ingester.logging.setup import setup_logging
 from wesense_ingester.pipeline import (
     ReadingPipeline,
     build_canonical,
+    canonical_version_of,
     CANONICAL_FIELDS,
     CANONICAL_FIELDS_V1,
     CANONICAL_FIELDS_V2,
@@ -42,6 +43,7 @@ __all__ = [
     "ReadingPipeline",
     "Shutdown",
     "build_canonical",
+    "canonical_version_of",
     "CANONICAL_FIELDS",
     "CANONICAL_FIELDS_V2",
     "NEWEST_CANONICAL_VERSION",
