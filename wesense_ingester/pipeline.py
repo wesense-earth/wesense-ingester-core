@@ -45,7 +45,7 @@ logger = logging.getLogger(__name__)
 # =============================================================================
 
 # The version this code signs new readings with. It reads every registered one.
-CURRENT_CANONICAL_VERSION = 1
+CURRENT_CANONICAL_VERSION = 2
 
 # v1 — frozen 2026-04-14. DO NOT MODIFY.
 CANONICAL_FIELDS_V1 = [
