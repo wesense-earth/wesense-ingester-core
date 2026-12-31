@@ -42,6 +42,8 @@ READING_TYPES = {
 
     # Light & weather
     "light_level": ("Light Level", "lux"),
+    "uv_index": ("UV Index", "index"),
+    "noise_level": ("Noise Level", "dB(A)"),
     "wind_speed": ("Wind Speed", "m/s"),
     "wind_direction": ("Wind Direction", "°"),
     "wind_gust": ("Wind Gust", "m/s"),
